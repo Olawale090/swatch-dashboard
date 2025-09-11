@@ -1,0 +1,43 @@
+[
+    {
+    "productName": "Classic Cotton T-shirt",
+    "description": "A comfortable and stylish 100% cotton T-shirt, perfect for everyday wear.",
+    "variants": [
+    {
+    "id": "sku-classic-t-shirt-s-mint",
+    "size": "Small",
+    "color": "Mint",
+    "price": 24.99,
+    "inventory": 50
+    },
+    {
+    "id": "sku-classic-t-shirt-m-babypink",
+    "size": "Medium",
+    "color": "Baby Pink",
+    "price": 24.99,
+    "inventory": 75
+    },
+    {
+    "id": "sku-classic-t-shirt-l-purple",
+    "size": "Large",
+    "color": "Rebecca Purple",
+    "price": 24.99,
+    "inventory": 60
+    },
+    {
+    "id": "sku-classic-t-shirt-m-teal",
+    "size": "Medium",
+    "color": "Teal",
+    "price": 24.99,
+    "inventory": 80
+    },
+    {
+    "id": "sku-classic-t-shirt-l-cyan",
+    "size": "Large",
+    "color": "Cyan",
+    "price": 24.99,
+    "inventory": 55
+    }
+    ]
+    }
+    ]

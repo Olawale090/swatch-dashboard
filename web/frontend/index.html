@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+
+    <!-- Ensures that the UI is properly scaled in the Shopify Mobile app -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    
+    <title>Shopify App Page</title>
+
+    <meta name="shopify-api-key" content="%VITE_SHOPIFY_API_KEY%" />
+    <script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Swatch Generator App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom styles for dark mode and transitions */
+        .dark .bg-gray-100 { background-color: #1a202c; }
+        .dark .text-gray-900 { color: #e2e8f0; }
+        .dark .bg-white { background-color: #2d3748; }
+        .dark .text-gray-600 { color: #a0aec0; }
+        .dark .border-gray-200 { border-color: #4a5568; }
+        .dark .hover\:bg-gray-50:hover { background-color: #4a5568; }
+        .dark .bg-gray-50 { background-color: #2d3748; }
+        .dark .bg-gray-800 { background-color: #2d3748; }
+        .dark .text-gray-400 { color: #a0aec0; }
+        .dark .hover\:bg-gray-700:hover { background-color: #4a5568; }
+        .dark .bg-green-900 { background-color: #22543d; }
+        .dark .text-green-300 { color: #9ae6b4; }
+        .dark .bg-gray-700 { background-color: #4a5568; }
+        .dark .border-gray-600 { border-color: #a0aec0; }
+        .dark .bg-gray-700:hover { background-color: #616f86; }
+    </style>
+  </head>
+  
+  <body class="font-sans antialiased bg-gray-100 text-gray-900 min-h-screen p-8 flex justify-center items-start">
+    <!-- <div id="root">index.jsx injects App.jsx here</div>
+    <script type="module" src="./index.jsx"></script> -->
+
+      <div class="container mx-auto max-w-4xl p-0">
+          <div class="bg-white rounded-2xl shadow-xl overflow-hidden mb-8">
+              <div class="p-6">
+                  <div class="flex justify-between items-center mb-4">
+                      <h2 class="text-xl font-semibold">Color Swatch Generator</h2>
+                      <button id="applyColorsBtn" disabled
+                          class="py-2 px-4 text-sm font-medium rounded-lg transition-all duration-300 bg-gray-200 text-gray-400 cursor-not-allowed">
+                          Apply Colors on Theme & Metafield
+                      </button>
+                  </div>
+                  <p class="text-sm text-gray-600 mb-6">
+                      Pull products/variants from Shopify (or Airtable/Sheets/DB), generate custom color swatches via ChatGPT, and apply them to your theme/metafields.
+                  </p>
+                  <div class="bg-gray-50 rounded-xl p-4 mb-6 border border-gray-200">
+                      <p class="font-semibold text-sm mb-2">ChatGPT Swatch Prompt</p>
+                      <p class="text-sm text-gray-600">Generate color swatches based on product variant names.</p>
+                      <p class="text-xs text-gray-500 italic mt-2">
+                          Personalizza il prompt per generare swatch piú precisi. Esempio: "Suggerisci nomi e codici HEX per color 'trendy'."
+                      </p>
+                  </div>
+                  <div class="flex gap-4">
+                      <button id="generateSwatchesBtn"
+                          class="flex-1 py-3 px-6 text-base font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors duration-300 shadow-md">
+                          Generate Swatches
+                      </button>
+                      <button id="applyColorsBtn2" disabled
+                          class="flex-1 py-3 px-6 text-base font-medium rounded-lg transition-colors duration-300 shadow-md bg-gray-200 text-gray-400 cursor-not-allowed">
+                          Apply Colors on Theme & Metafield
+                      </button>
+                  </div>
+              </div>
+          </div>
+  
+          <div class="bg-white rounded-2xl shadow-xl overflow-hidden p-6 mb-8">
+              <h2 class="text-xl font-semibold mb-4">Swatch Results</h2>
+              <div id="messageDisplay" class="p-4 rounded-md mt-4 text-center hidden"></div>
+              <div id="swatchTableContainer" class="overflow-x-auto">
+                  <div class="p-4 text-center text-gray-500">No swatches generated yet.</div>
+              </div>
+          </div>
+  
+          <div class="bg-white rounded-2xl shadow-xl overflow-hidden p-6">
+              <h2 class="text-xl font-semibold mb-2">Product Counter</h2>
+              <p class="text-sm text-gray-600 mb-4">Sample products are created with a default title and price. You can remove them at any time.</p>
+              <div class="flex items-center justify-between">
+                  <div>
+                      <p class="text-sm uppercase text-gray-500 font-medium">Total Products</p>
+                      <p id="totalProducts" class="text-3xl font-bold mt-1">0</p>
+                  </div>
+                  <button id="populateProductsBtn"
+                      class="py-2 px-4 text-base font-medium text-white bg-green-600 rounded-lg hover:bg-green-700 transition-colors duration-300 shadow-md">
+                      Populate 5 products
+                  </button>
+              </div>
+          </div>
+      </div>
+  
+      <script>
+          const API_KEY = "AIzaSyBWym1EeX5j5aRLKGWFq_wvTO1EjoCz6Q4"; // Replace with your actual API key
+          const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=" + API_KEY;
+          
+          let totalProducts = 0;
+          let swatches = [];
+  
+          // Simulated product variants
+          const productVariants = [
+              {
+                  "productName": "Classic Cotton T-shirt",
+                  "description": "A comfortable and stylish 100% cotton T-shirt, perfect for everyday wear.",
+                  "variants": [
+                      { "color": "Mint", "size": "Small" },
+                      { "color": "Baby Pink", "size": "Medium" },
+                      { "color": "Rebecca Purple", "size": "Large" },
+                      { "color": "Teal", "size": "Medium" },
+                      { "color": "Cyan", "size": "Large" }
+                  ]
+              }
+          ];
+  
+          // UI elements
+          const generateSwatchesBtn = document.getElementById('generateSwatchesBtn');
+          const applyColorsBtn1 = document.getElementById('applyColorsBtn');
+          const applyColorsBtn2 = document.getElementById('applyColorsBtn2');
+          const populateProductsBtn = document.getElementById('populateProductsBtn');
+          const swatchTableContainer = document.getElementById('swatchTableContainer');
+          const messageDisplay = document.getElementById('messageDisplay');
+          const totalProductsEl = document.getElementById('totalProducts');
+  
+          function showMessage(msg, type = 'success') {
+              messageDisplay.textContent = msg;
+              messageDisplay.classList.remove('hidden', 'bg-red-100', 'text-red-700', 'bg-green-100', 'text-green-700');
+              if (type === 'success') {
+                  messageDisplay.classList.add('bg-green-100', 'text-green-700');
+              } else {
+                  messageDisplay.classList.add('bg-red-100', 'text-red-700');
+              }
+          }
+  
+          function setButtonsState(isLoading, swatchesExist) {
+              generateSwatchesBtn.disabled = isLoading;
+              generateSwatchesBtn.textContent = isLoading ? 'Generating...' : 'Generate Swatches';
+              generateSwatchesBtn.classList.toggle('disabled:bg-blue-400', isLoading);
+              generateSwatchesBtn.classList.toggle('disabled:cursor-not-allowed', isLoading);
+  
+              const applyButtons = [applyColorsBtn1, applyColorsBtn2];
+              applyButtons.forEach(btn => {
+                  btn.disabled = isLoading || !swatchesExist;
+                  btn.classList.toggle('bg-gray-200', isLoading || !swatchesExist);
+                  btn.classList.toggle('text-gray-400', isLoading || !swatchesExist);
+                  btn.classList.toggle('cursor-not-allowed', isLoading || !swatchesExist);
+                  btn.classList.toggle('bg-gray-100', !isLoading && swatchesExist);
+                  btn.classList.toggle('hover:bg-gray-200', !isLoading && swatchesExist);
+              });
+          }
+  
+          function renderSwatchTable() {
+              if (swatches.length === 0) {
+                  swatchTableContainer.innerHTML = `<div class="p-4 text-center text-gray-500">No swatches generated yet.</div>`;
+                  return;
+              }
+  
+              let tableHTML = `
+                  <table class="w-full text-left table-auto border-collapse">
+                      <thead>
+                          <tr class="bg-gray-100">
+                              <th class="px-4 py-2 text-sm text-gray-600 font-semibold">S/N</th>
+                              <th class="px-4 py-2 text-sm text-gray-600 font-semibold">Variant</th>
+                              <th class="px-4 py-2 text-sm text-gray-600 font-semibold">Color Name</th>
+                              <th class="px-4 py-2 text-sm text-gray-600 font-semibold">Swatch</th>
+                              <th class="px-4 py-2 text-sm text-gray-600 font-semibold">Hex Code</th>
+                          </tr>
+                      </thead>
+                      <tbody>
+              `;
+              swatches.forEach((swatch, index) => {
+                  tableHTML += `
+                      <tr class="border-t border-gray-200 hover:bg-gray-50">
+                          <td class="px-4 py-2 text-sm">${index + 1}</td>
+                          <td class="px-4 py-2 text-sm">${swatch.variantName}</td>
+                          <td class="px-4 py-2 text-sm">${swatch.colorName}</td>
+                          <td class="px-4 py-2">
+                              <div class="w-8 h-8 rounded-full shadow-md border border-gray-300" style="background-color: ${swatch.hexCode};"></div>
+                          </td>
+                          <td class="px-4 py-2 text-sm font-mono">${swatch.hexCode}</td>
+                      </tr>
+                  `;
+              });
+              tableHTML += `</tbody></table>`;
+              swatchTableContainer.innerHTML = tableHTML;
+          }
+  
+          // Event Listeners
+          generateSwatchesBtn.addEventListener('click', async () => {
+              showMessage("Generating swatches...", "success");
+              setButtonsState(true, false);
+  
+              const allVariants = productVariants[0].variants;
+              const colorNames = allVariants.map(variant => variant.color).join(', ');
+              const userQuery = `For the following color names, provide their corresponding hex codes in a JSON array. The JSON should have a 'colorName' and 'hexCode' for each item. The names are: ${colorNames}.`;
+  
+              const payload = {
+                  contents: [{ parts: [{ text: userQuery }] }],
+                  generationConfig: {
+                      responseMimeType: "application/json",
+                      responseSchema: {
+                          type: "ARRAY",
+                          items: {
+                              type: "OBJECT",
+                              properties: {
+                                  "colorName": { "type": "STRING" },
+                                  "hexCode": { "type": "STRING" }
+                              },
+                              "propertyOrdering": ["colorName", "hexCode"]
+                          }
+                      }
+                  }
+              };
+  
+              try {
+                  const response = await fetch(API_URL, {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify(payload)
+                  });
+  
+                  if (!response.ok) {
+                      throw new Error(`API call failed with status: ${response.status}`);
+                  }
+  
+                  const result = await response.json();
+                  const jsonText = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                  const generatedHexCodes = JSON.parse(jsonText);
+                  
+                  swatches = allVariants.map(variant => {
+                      const matchingHex = generatedHexCodes.find(item => item.colorName.toLowerCase() === variant.color.toLowerCase());
+                      return {
+                          variantName: `${variant.size} / ${variant.color}`,
+                          colorName: variant.color,
+                          hexCode: matchingHex ? matchingHex.hexCode : '#cccccc'
+                      };
+                  });
+                  
+                  showMessage("Swatches generated successfully!", "success");
+              } catch (error) {
+                  console.error("Error generating swatches:", error);
+                  showMessage("Failed to generate swatches. Please try again.", "error");
+              } finally {
+                  setButtonsState(false, swatches.length > 0);
+                  renderSwatchTable();
+              }
+          });
+  
+          applyColorsBtn1.addEventListener('click', () => {
+              // This is a simulated action
+              showMessage("Colors applied to theme and metafields (simulated).", "success");
+          });
+          applyColorsBtn2.addEventListener('click', () => {
+              // This is a simulated action
+              showMessage("Colors applied to theme and metafields (simulated).", "success");
+          });
+  
+          populateProductsBtn.addEventListener('click', () => {
+              // This is a simulated action
+              totalProducts = 5;
+              totalProductsEl.textContent = totalProducts;
+              showMessage("5 products populated successfully (simulated)!", "success");
+          });
+      </script>
+</body>
+
+</html>

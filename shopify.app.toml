@@ -1,0 +1,24 @@
+# Learn more about configuring your app at https://shopify.dev/docs/apps/tools/cli/configuration
+
+client_id = "b9e5e4795fde4e0b7e3b0e5c23eedfa4"
+name = "swatch-partner"
+application_url = "https://behavior-william-talented-through.trycloudflare.com"
+embedded = true
+handle = "swatch-partner"
+
+[build]
+include_config_on_deploy = true
+automatically_update_urls_on_dev = true
+
+[webhooks]
+api_version = "2025-07"
+
+[access_scopes]
+# Learn more at https://shopify.dev/docs/apps/tools/cli/configuration#access_scopes
+scopes = "write_products"
+
+[auth]
+redirect_urls = ["https://behavior-william-talented-through.trycloudflare.com/auth/callback", "https://behavior-william-talented-through.trycloudflare.com/auth/shopify/callback", "https://behavior-william-talented-through.trycloudflare.com/api/auth/callback"]
+
+[pos]
+embedded = false
